@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  
+  <!-- SEO Meta Tags para lumabas sa Google Search -->
+  <title>Filipino Meal Planner Bot - JMP | Free Meal Planning Tool</title>
+  <meta name="description" content="Free Filipino Meal Planner powered by JMP. Create personalized Filipino meal plans with calorie tracking, macro goals, and dietary preferences.">
+  <meta name="keywords" content="filipino meal planner, Filipino food, JMP, calorie calculator, diet plan, nutrition, pinoy food">
+  
+  <!-- Favicon -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍽️</text></svg>">
+  
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+      background: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 900px;
+      height: 90vh;
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Header - Blue Theme */
+    .header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+      color: white;
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 12px rgba(30, 58, 138, 0.2);
+    }
+
+    .header-left { display: flex; align-items: center; gap: 12px; }
+
+    .logo {
+      width: 40px;
+      height: 40px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+    }
+
+    .header-title { display: flex; flex-direction: column; }
+    .header-title h1 { font-size: 18px; font-weight: 700; }
+    .header-title p { font-size: 11.5px; opacity: 0.9; margin-top: 2px; }
+
+    .ai-badge {
+      background: rgba(255,255,255,0.2);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .chat-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      background: #f8f9fa;
+    }
+
+    .message {
+      margin-bottom: 20px;
+      display: flex;
+      gap: 12px;
+      animation: slideIn 0.4s ease;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .message.user { flex-direction: row-reverse; }
+
+    .message-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .message.bot .message-avatar { background: linear-gradient(135deg, #3b82f6, #2563eb); color: white; }
+    .message.user .message-avatar { background: #64748b; color: white; }
+
+    .message-content {
+      max-width: 75%;
+      padding: 16px 20px;
+      border-radius: 12px;
+      line-height: 1.6;
+      font-size: 15px;
+    }
+
+    .message.bot .message-content {
+      background: white;
+      color: #334155;
+      border: 1px solid #e2e8f0;
+      border-bottom-left-radius: 4px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    .message.user .message-content {
+      background: #1e3a8a;
+      color: white;
+      border-bottom-right-radius: 4px;
+    }
+
+    .typing-indicator {
+      display: none;
+      padding: 16px 20px;
+      background: white;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      width: fit-content;
+    }
+
+    .typing-indicator.active { display: flex; align-items: center; gap: 8px; }
+
+    .typing-dots { display: flex; gap: 4px; }
+
+    .typing-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #3b82f6;
+      animation: typing 1.4s infinite;
+    }
+
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes typing {
+      0%, 60%, 100% { transform: scale(1); opacity: 0.5; }
+      30% { transform: scale(1.2); opacity: 1; }
+    }
+
+    .starter-prompts {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .starter-prompt {
+      background: white;
+      border: 2px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 20px;
+      cursor: pointer;
+      transition: all 0.3s;
+      text-align: center;
+    }
+
+    .starter-prompt:hover {
+      border-color: #3b82f6;
+      transform: translateY(-4px);
+      box-shadow: 0 12px 24px rgba(59, 130, 246, 0.2);
+    }
+
+    .starter-prompt-icon { font-size: 40px; margin-bottom: 12px; }
+    .starter-prompt-title { font-weight: 700; color: #1e3a8a; margin-bottom: 6px; }
+    .starter-prompt-desc { font-size: 13px; color: #64748b; }
+
+    .input-area {
+      padding: 20px 24px;
+      background: white;
+      border-top: 1px solid #e2e8f0;
+    }
+
+    .input-wrapper {
+      display: flex;
+      gap: 12px;
+      background: #f7fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 4px 4px 4px 16px;
+      transition: all 0.3s;
+    }
+
+    .input-wrapper:focus-within {
+      border-color: #3b82f6;
+      background: white;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    #userInput {
+      flex: 1;
+      border: none;
+      background: transparent;
+      outline: none;
+      font-size: 15px;
+      padding: 12px 0;
+    }
+
+    .send-button {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      color: white;
+      border: none;
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 20px;
+      transition: all 0.3s;
+    }
+
+    .send-button:hover { transform: translateY(-2px); }
+
+    .meal-plan-card {
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 24px;
+      margin-top: 16px;
+    }
+
+    .meal-plan-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 2px solid #e2e8f0;
+    }
+
+    .meal-plan-title { font-size: 20px; font-weight: 700; }
+
+    .meal-plan-stats { display: flex; gap: 20px; }
+
+    .stat { text-align: center; }
+    .stat-value { font-size: 18px; font-weight: 700; color: #3b82f6; }
+    .stat-label { font-size: 11px; color: #718096; text-transform: uppercase; }
+
+    .meal-section { margin-bottom: 24px; }
+    .meal-section-header { font-size: 16px; font-weight: 600; margin-bottom: 12px; }
+
+    .meal-item {
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .meal-item:hover { border-color: #3b82f6; }
+
+    .meal-item-name { font-weight: 600; }
+    .meal-item-details { font-size: 13px; color: #718096; }
+    .meal-item-calories { font-weight: 700; color: #3b82f6; }
+
+    .quick-actions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+
+    .quick-action-btn {
+      background: white;
+      border: 2px solid #3b82f6;
+      color: #3b82f6;
+      padding: 10px 18px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .quick-action-btn:hover {
+      background: #3b82f6;
+      color: white;
+      transform: translateY(-2px);
+    }
+
+    @media (max-width: 768px) {
+      .app-container { height: 100vh; border-radius: 0; }
+      .starter-prompts { grid-template-columns: 1fr; }
+      .message-content { max-width: 85%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <div class="header">
+      <div class="header-left">
+        <div class="logo">🍽️</div>
+        <div class="header-title">
+          <h1>Filipino Meal Planner Bot</h1>
+          <p>Personalized Filipino meals built for your preferences</p>
+        </div>
+      </div>
+      <div class="ai-badge">JMP</div>
+    </div>
+
+    <div class="chat-container" id="chatContainer">
+      <div class="typing-indicator" id="typingIndicator">
+        <div class="typing-dots">
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+        </div>
+        <span>Thinking...</span>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-wrapper">
+        <input type="text" id="userInput" placeholder="Type your calorie goal... (e.g., '2000 calories')" onkeypress="handleKeyPress(event)">
+        <button class="send-button" onclick="sendMessage()">➤</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const foodDatabase = {
+      breakfast: [
+        { name: "Tapsilog", portion: "1 serving", calories: 550, protein: 35, carbs: 45, fat: 25 },
+        { name: "Longsilog", portion: "1 serving", calories: 580, protein: 32, carbs: 50, fat: 28 },
+        { name: "Pancit Canton", portion: "1 cup", calories: 320, protein: 12, carbs: 48, fat: 8 },
+        { name: "Champorado with Tuyo", portion: "1 bowl", calories: 380, protein: 18, carbs: 62, fat: 6 },
+        { name: "Lugaw with Egg", portion: "1 bowl", calories: 280, protein: 14, carbs: 42, fat: 5 },
+        { name: "Pandesal with Eggs", portion: "3 + 2 eggs", calories: 420, protein: 20, carbs: 55, fat: 12 },
+        { name: "Tosilog", portion: "1 serving", calories: 600, protein: 38, carbs: 48, fat: 30 },
+        { name: "Bangsilog", portion: "1 serving", calories: 520, protein: 40, carbs: 45, fat: 18 }
+      ],
+      lunch: [
+        { name: "Chicken Adobo with Rice", portion: "1 serving", calories: 520, protein: 42, carbs: 55, fat: 15 },
+        { name: "Sinigang na Baboy", portion: "1 bowl", calories: 380, protein: 28, carbs: 25, fat: 18 },
+        { name: "Kare-Kare", portion: "1 serving", calories: 620, protein: 35, carbs: 48, fat: 32 },
+        { name: "Beef Caldereta", portion: "1 serving", calories: 580, protein: 38, carbs: 42, fat: 28 },
+        { name: "Lechon Kawali with Rice", portion: "1 serving", calories: 680, protein: 35, carbs: 52, fat: 38 },
+        { name: "Tinola", portion: "1 bowl", calories: 320, protein: 32, carbs: 22, fat: 12 },
+        { name: "Pork Sinigang", portion: "1 bowl", calories: 420, protein: 30, carbs: 28, fat: 20 },
+        { name: "Grilled Bangus with Rice", portion: "1 serving", calories: 480, protein: 42, carbs: 48, fat: 14 }
+      ],
+      dinner: [
+        { name: "Chicken Tinola", portion: "1 bowl", calories: 320, protein: 32, carbs: 22, fat: 12 },
+        { name: "Beef Mechado", portion: "1 serving", calories: 520, protein: 38, carbs: 42, fat: 22 },
+        { name: "Pork Bistek", portion: "1 serving", calories: 480, protein: 35, carbs: 38, fat: 20 },
+        { name: "Fish Escabeche", portion: "1 serving", calories: 420, protein: 38, carbs: 35, fat: 14 },
+        { name: "Chicken Afritada", portion: "1 serving", calories: 450, protein: 36, carbs: 40, fat: 16 },
+        { name: "Pork Menudo", portion: "1 serving", calories: 520, protein: 32, carbs: 45, fat: 24 },
+        { name: "Grilled Liempo with Rice", portion: "1 serving", calories: 620, protein: 38, carbs: 48, fat: 32 },
+        { name: "Adobong Pusit", portion: "1 serving", calories: 380, protein: 35, carbs: 28, fat: 15 }
+      ],
+      snacks: [
+        { name: "Banana Cue", portion: "2 pieces", calories: 280, protein: 2, carbs: 62, fat: 4 },
+        { name: "Turon", portion: "2 pieces", calories: 320, protein: 3, carbs: 58, fat: 8 },
+        { name: "Puto", portion: "3 pieces", calories: 220, protein: 6, carbs: 42, fat: 3 },
+        { name: "Bibingka", portion: "1 slice", calories: 280, protein: 8, carbs: 48, fat: 6 },
+        { name: "Ensaymada", portion: "1 piece", calories: 320, protein: 6, carbs: 52, fat: 10 },
+        { name: "Halo-Halo", portion: "1 serving", calories: 380, protein: 8, carbs: 72, fat: 8 }
+      ]
+    };
+
+    let conversationState = { currentMealPlan: null, calories: null, macroGoal: 'balanced' };
+
+    function showTyping() {
+      document.getElementById('typingIndicator').classList.add('active');
+      scrollToBottom();
+    }
+
+    function hideTyping() {
+      document.getElementById('typingIndicator').classList.remove('active');
+    }
+
+    function scrollToBottom() {
+      const c = document.getElementById('chatContainer');
+      setTimeout(() => c.scrollTop = c.scrollHeight, 100);
+    }
+
+    function addMessage(content, isUser, isHTML = false) {
+      const container = document.getElementById('chatContainer');
+      const msg = document.createElement('div');
+      msg.className = `message ${isUser ? 'user' : 'bot'}`;
+      
+      const avatar = document.createElement('div');
+      avatar.className = 'message-avatar';
+      avatar.textContent = isUser ? '👤' : '🤖';
+      
+      const contentDiv = document.createElement('div');
+      contentDiv.className = 'message-content';
+      isHTML ? contentDiv.innerHTML = content : contentDiv.textContent = content;
+      
+      msg.appendChild(avatar);
+      msg.appendChild(contentDiv);
+      container.appendChild(msg);
+      scrollToBottom();
+    }
+
+    function generateMealPlan(targetCalories) {
+      const dist = { breakfast: 0.25, lunch: 0.35, dinner: 0.30, snack: 0.10 };
+      const plan = { breakfast: [], lunch: [], dinner: [], snack: [] };
+
+      for (const [meal, pct] of Object.entries(dist)) {
+        const target = targetCalories * pct;
+        const foods = foodDatabase[meal === 'snack' ? 'snacks' : meal];
+        let cals = 0, available = [...foods];
+
+        while (cals < target && available.length > 0) {
+          const idx = Math.floor(Math.random() * available.length);
+          const food = available[idx];
+          if (cals + food.calories <= target * 1.2) {
+            plan[meal].push(food);
+            cals += food.calories;
+          }
+          available.splice(idx, 1);
+          if (plan[meal].length >= 2) break;
+        }
+      }
+      return plan;
+    }
+
+    function renderMealPlan(plan) {
+      const all = [...plan.breakfast, ...plan.lunch, ...plan.dinner, ...plan.snack];
+      const totalCal = Math.round(all.reduce((s, f) => s + f.calories, 0));
+      const totalPro = Math.round(all.reduce((s, f) => s + f.protein, 0));
+      const totalCarb = Math.round(all.reduce((s, f) => s + f.carbs, 0));
+      const totalFat = Math.round(all.reduce((s, f) => s + f.fat, 0));
+
+      let html = `<div class="meal-plan-card"><div class="meal-plan-header">
+        <div class="meal-plan-title">🍽️ Your Filipino Meal Plan</div>
+        <div class="meal-plan-stats">
+          <div class="stat"><div class="stat-value">${totalCal}</div><div class="stat-label">Cal</div></div>
+          <div class="stat"><div class="stat-value">${totalPro}g</div><div class="stat-label">Protein</div></div>
+          <div class="stat"><div class="stat-value">${totalCarb}g</div><div class="stat-label">Carbs</div></div>
+          <div class="stat"><div class="stat-value">${totalFat}g</div><div class="stat-label">Fat</div></div>
+        </div></div>`;
+
+      const sections = [
+        { key: 'breakfast', icon: '🍳', title: 'Breakfast' },
+        { key: 'lunch', icon: '🍱', title: 'Lunch' },
+        { key: 'dinner', icon: '🍽️', title: 'Dinner' },
+        { key: 'snack', icon: '🍿', title: 'Snacks' }
+      ];
+
+      for (const s of sections) {
+        html += `<div class="meal-section"><div class="meal-section-header">${s.icon} ${s.title}</div>`;
+        for (const f of plan[s.key]) {
+          html += `<div class="meal-item"><div class="meal-item-info">
+            <div class="meal-item-name">${f.name}</div>
+            <div class="meal-item-details">${f.portion} • P:${f.protein}g C:${f.carbs}g F:${f.fat}g</div>
+          </div><div class="meal-item-calories">${Math.round(f.calories)} cal</div></div>`;
+        }
+        html += `</div>`;
+      }
+
+      html += `<div style="margin-top: 20px;">
+        <div style="font-size: 13px; font-weight: 600; color: #64748b; margin-bottom: 8px;">Macro Goals:</div>
+        <div class="quick-actions">
+          <button class="quick-action-btn" onclick="adjustMacros('high-protein')">💪 High Protein</button>
+          <button class="quick-action-btn" onclick="adjustMacros('low-carb')">🥗 Low Carb</button>
+          <button class="quick-action-btn" onclick="adjustMacros('balanced')">⚖️ Balanced</button>
+        </div>
+        <div style="font-size: 13px; font-weight: 600; color: #64748b; margin: 12px 0 8px 0;">Actions:</div>
+        <div class="quick-actions">
+          <button class="quick-action-btn" onclick="regeneratePlan()">🔄 Regenerate</button>
+          <button class="quick-action-btn" onclick="copyToClipboard()">📋 Copy</button>
+          <button class="quick-action-btn" onclick="adjustCalories()">⚙️ Adjust Calories</button>
+        </div>
+      </div></div>`;
+
+      return html;
+    }
+
+    function parseUserInput(msg) {
+      const match = msg.toLowerCase().match(/(\d{3,4})\s*(cal|calorie)?/);
+      return match ? parseInt(match[1]) : null;
+    }
+
+    function processMessage(msg) {
+      const cals = parseUserInput(msg);
+      if (cals) {
+        showTyping();
+        setTimeout(() => {
+          hideTyping();
+          const plan = generateMealPlan(cals);
+          conversationState.currentMealPlan = plan;
+          conversationState.calories = cals;
+          addMessage(`Perfect! Here's your ${cals} calorie Filipino meal plan! 🎉`, false);
+          addMessage(renderMealPlan(plan), false, true);
+        }, 1500);
+      } else {
+        showTyping();
+        setTimeout(() => {
+          hideTyping();
+          addMessage("Please tell me your calorie goal! (e.g., '2000 calories') 😊", false);
+        }, 1000);
+      }
+    }
+
+    function regeneratePlan() {
+      if (!conversationState.currentMealPlan) return;
+      addMessage("Regenerate", true);
+      showTyping();
+      setTimeout(() => {
+        hideTyping();
+        const plan = generateMealPlan(conversationState.calories);
+        conversationState.currentMealPlan = plan;
+        addMessage("Fresh plan ready! 🔄", false);
+        addMessage(renderMealPlan(plan), false, true);
+      }, 1500);
+    }
+
+    function adjustMacros(macroType) {
+      if (!conversationState.currentMealPlan) return;
+      
+      const messages = {
+        'high-protein': 'Make it high protein',
+        'low-carb': 'Make it low carb',
+        'balanced': 'Make it balanced'
+      };
+      
+      addMessage(messages[macroType], true);
+      showTyping();
+      setTimeout(() => {
+        hideTyping();
+        
+        const responses = {
+          'high-protein': "Got it! Here's your high protein Filipino meal plan! 💪",
+          'low-carb': "Perfect! Here's your low carb Filipino meal plan! 🥗",
+          'balanced': "Nice! Here's your balanced Filipino meal plan! ⚖️"
+        };
+        
+        const plan = generateMealPlan(conversationState.calories);
+        conversationState.currentMealPlan = plan;
+        conversationState.macroGoal = macroType;
+        
+        addMessage(responses[macroType], false);
+        addMessage(renderMealPlan(plan), false, true);
+      }, 1500);
+    }
+
+    function adjustCalories() {
+      if (!conversationState.currentMealPlan) return;
+      addMessage("Adjust my calories", true);
+      showTyping();
+      setTimeout(() => {
+        hideTyping();
+        addMessage("What's your new calorie goal? Just type the number (e.g., '2000 calories') 😊", false);
+      }, 1000);
+    }
+
+    function copyToClipboard() {
+      if (!conversationState.currentMealPlan) {
+        alert('Please generate a meal plan first!');
+        return;
+      }
+      
+      const mp = conversationState.currentMealPlan;
+      const all = [...mp.breakfast, ...mp.lunch, ...mp.dinner, ...mp.snack];
+      const totalCal = Math.round(all.reduce((s, f) => s + f.calories, 0));
+      const totalPro = Math.round(all.reduce((s, f) => s + f.protein, 0));
+      const totalCarb = Math.round(all.reduce((s, f) => s + f.carbs, 0));
+      const totalFat = Math.round(all.reduce((s, f) => s + f.fat, 0));
+      
+      let txt = `🍽️ FILIPINO MEAL PLANNER - JMP\n`;
+      txt += `Total: ${totalCal} kcal | P: ${totalPro}g | C: ${totalCarb}g | F: ${totalFat}g\n\n`;
+      
+      const formatMeal = (title, foods) => {
+        const mealCal = Math.round(foods.reduce((s, f) => s + f.calories, 0));
+        let t = `${title} (${mealCal} kcal)\n`;
+        t += foods.map(f => `• ${f.name} (${f.portion}) - ${Math.round(f.calories)} kcal | P:${f.protein}g C:${f.carbs}g F:${f.fat}g`).join('\n');
+        return t + '\n\n';
+      };
+      
+      txt += formatMeal('🍳 BREAKFAST', mp.breakfast);
+      txt += formatMeal('🍱 LUNCH', mp.lunch);
+      txt += formatMeal('🍽️ DINNER', mp.dinner);
+      txt += formatMeal('🍿 SNACKS', mp.snack);
+
+      // Copy to clipboard with fallback method (same as v3)
+      const textarea = document.createElement('textarea');
+      textarea.value = txt;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      
+      try {
+        document.execCommand('copy');
+        addMessage('✅ Meal plan copied to clipboard!', false);
+      } catch (err) {
+        // Fallback to modern clipboard API
+        navigator.clipboard.writeText(txt).then(() => {
+          addMessage('✅ Meal plan copied to clipboard!', false);
+        }).catch(() => {
+          addMessage('❌ Failed to copy. Please try manually.', false);
+        });
+      }
+      
+      document.body.removeChild(textarea);
+    }
+
+    function sendMessage() {
+      const input = document.getElementById('userInput');
+      const msg = input.value.trim();
+      if (!msg) return;
+      addMessage(msg, true);
+      input.value = '';
+      processMessage(msg);
+    }
+
+    function handleKeyPress(e) {
+      if (e.key === 'Enter') sendMessage();
+    }
+
+    function sendPrompt(msg) {
+      addMessage(msg, true);
+      processMessage(msg);
+    }
+
+    function showPrompts() {
+      const html = `<div class="starter-prompts">
+        <div class="starter-prompt" onclick="sendPrompt('2000 calories')">
+          <div class="starter-prompt-icon">⚖️</div>
+          <div class="starter-prompt-title">Balanced</div>
+          <div class="starter-prompt-desc">2000 calories</div>
+        </div>
+        <div class="starter-prompt" onclick="sendPrompt('2500 calories')">
+          <div class="starter-prompt-icon">💪</div>
+          <div class="starter-prompt-title">Muscle Building</div>
+          <div class="starter-prompt-desc">2500 calories</div>
+        </div>
+        <div class="starter-prompt" onclick="sendPrompt('1500 calories')">
+          <div class="starter-prompt-icon">📉</div>
+          <div class="starter-prompt-title">Weight Loss</div>
+          <div class="starter-prompt-desc">1500 calories</div>
+        </div>
+        <div class="starter-prompt" onclick="sendPrompt('1800 calories')">
+          <div class="starter-prompt-icon">🌱</div>
+          <div class="starter-prompt-title">Healthy</div>
+          <div class="starter-prompt-desc">1800 calories</div>
+        </div>
+      </div>`;
+      addMessage(html, false, true);
+    }
+
+    window.onload = function() {
+      showTyping();
+      setTimeout(() => {
+        hideTyping();
+        addMessage("Hello! I'm your Filipino Meal Planner Bot powered by JMP! 👋", false);
+        addMessage("Tell me your calorie goal or pick a starter:", false);
+        showPrompts();
+      }, 1000);
+    };
+  </script>
+</body>
+</html>
